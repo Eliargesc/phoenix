@@ -109,9 +109,9 @@ public final class Constants {
         }
 
         // IDs CAN y bus del shooter  [DECIDIDO]
-        public static final int kLeaderId = 5;
-        public static final int kFollowerId = 6;
-        public static final int kTofId = 7;
+        public static final int kLeaderId = 6;
+        public static final int kFollowerId = 7;
+        public static final int kTofId = 8;
         public static final String kCanBus = "rio";
 
         // Sentido positivo: RPM positivas = la pieza SUBE en el mecanismo.
