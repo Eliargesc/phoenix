@@ -203,11 +203,11 @@ public class ShooterLogicTest {
     }
 
     @Test
-    public void shooterConstantsHaveNoBlockingErrorsButAreNotReadyForHardware() {
+    public void shooterConstantsHaveNoBlockingErrorsAndAreReadyForHardware() {
         assertTrue(ShooterConstants.blockingErrors().isEmpty(),
             "errores: " + ShooterConstants.blockingErrors());
-        assertFalse(ShooterConstants.uncalibrated().isEmpty());
-        assertFalse(ShooterConstants.isReadyForHardware());
+        assertEquals(List.of(), ShooterConstants.uncalibrated());
+        assertTrue(ShooterConstants.isReadyForHardware());
     }
 
     // ---------- Huecos que encontro la auditoria ----------

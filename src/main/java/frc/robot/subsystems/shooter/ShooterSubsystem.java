@@ -63,16 +63,19 @@ public class ShooterSubsystem extends SubsystemBase {
         SmartDashboard.putString("Shooter/Estado", logic.getState().name());
         SmartDashboard.putString("Shooter/Motivo", logic.getReason());
         SmartDashboard.putNumber("Shooter/RPM objetivo", target);
-        SmartDashboard.putNumber("Shooter/RPM real", inputs.velocityRpm);
+        SmartDashboard.putNumber("Shooter/RPM real A (ID 6)", inputs.rollerAVelocityRpm);
+        SmartDashboard.putNumber("Shooter/RPM real B (ID 7)", inputs.rollerBVelocityRpm);
         SmartDashboard.putNumber("Shooter/Corriente (A)", inputs.statorCurrentAmps);
         SmartDashboard.putNumber("Shooter/Distancia TOF (mm)", inputs.tofDistanceMm);
         SmartDashboard.putBoolean("Shooter/Listo (pieza detectada)", logic.hasPiece());
         SmartDashboard.putBoolean("Shooter/Sensor invalido", logic.isSensorInvalid());
         SmartDashboard.putBoolean("Shooter/Atasco", logic.isJamLatched());
         SmartDashboard.putBoolean("Shooter/Orden vieja ignorada", logic.isStaleOrderIgnored());
-        // "En velocidad" solo tiene sentido si se pide moverse
+        // "En velocidad" solo tiene sentido si se pide moverse, y los DOS rodillos deben llegar
+        double tolerance = ShooterConstants.kVelocityToleranceRpm;
         boolean atSpeed = target != 0.0
-                && Math.abs(inputs.velocityRpm - target) <= ShooterConstants.kVelocityToleranceRpm;
+                && Math.abs(inputs.rollerAVelocityRpm - target) <= tolerance
+                && Math.abs(inputs.rollerBVelocityRpm - target) <= tolerance;
         SmartDashboard.putBoolean("Shooter/En velocidad", atSpeed);
     }
 

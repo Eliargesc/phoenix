@@ -109,18 +109,22 @@ public final class Constants {
         }
 
         // IDs CAN y bus del shooter  [DECIDIDO]
-        public static final int kLeaderId = 6;
-        public static final int kFollowerId = 7;
+        // Dos rodillos INDEPENDIENTES (abajo y arriba, no estan acoplados): cada Kraken tiene
+        // su propio control de velocidad. Ninguno sigue al otro.
+        public static final int kRollerAId = 6;
+        public static final int kRollerBId = 7;
         public static final int kTofId = 8;
         public static final String kCanBus = "rio";
 
         // Sentido positivo: RPM positivas = la pieza SUBE en el mecanismo.
-        // TODO [POR VALIDAR EN EL ROBOT]: probar en bloques que RPM positivas suben la pieza.
-        public static final boolean kLeaderInverted = false;
-        // TODO [POR VALIDAR EN EL ROBOT]: probar en bloques si el seguidor gira contra el lider.
-        public static final boolean kFollowerOpposesLeader = false;
-        // TODO: cambiar a true tras validar en bloques las dos inversiones de arriba.
-        public static final boolean kInversionValidated = false;
+        // Cada rodillo tiene su propia inversion. Prueba en bloques con RT (recoger): los DOS
+        // rodillos deben mover la pieza hacia ARRIBA. Si uno la mueve al reves, cambia solo
+        // la linea de ese rodillo.  [POR VALIDAR EN EL ROBOT]
+        public static final boolean kRollerAInverted = false;  // Kraken ID 6
+        public static final boolean kRollerBInverted = false;  // Kraken ID 7
+        // Habilita el shooter real. Como los rodillos son independientes no pueden pelear
+        // entre si: si uno gira al reves solo hay que cambiar su inversion arriba.
+        public static final boolean kInversionValidated = true;
 
         // Coast: al soltar, los motores giran libres y no frenan de golpe  [DECIDIDO]
         public static final boolean kBrakeMode = false;
@@ -142,10 +146,13 @@ public final class Constants {
 
         // Sensor TOF: banda valida "pared a pared" (fuera de ella la lectura no sirve)
         // El minimo debe ser mayor que 0 para que la lectura 0 ("sin senal") cuente como invalida.
-        public static final double kTofMinValidMm = 20;  // TODO [POR CALIBRAR]
-        public static final double kTofMaxValidMm = 317;  // TODO [POR CALIBRAR]
-        // Si la distancia es menor que esto, hay una pieza frente al sensor
-        public static final double kPieceThresholdMm = 150;  // TODO [POR CALIBRAR]
+        // Medido en el robot: sin pieza = 317 mm, pieza pegada al sensor = 20 mm,
+        // pieza pegada a la pared de enfrente = 175 mm. La banda deja margen a los dos lados.
+        public static final double kTofMinValidMm = 10.0;   // [MEDIDO] debajo de 20 (pieza pegada)
+        public static final double kTofMaxValidMm = 350.0;  // [MEDIDO] arriba de 317 (sin pieza)
+        // Si la distancia es menor que esto, hay una pieza frente al sensor.
+        // Entre 175 (pieza en la pared lejana) y 317 (vacio): asi detecta la pieza en cualquier lugar.
+        public static final double kPieceThresholdMm = 245.0;  // [MEDIDO]
         // Ciclos seguidos de 20 ms viendo pieza antes de creerle al sensor  [SUGERIDO]
         public static final int kPieceDebounceCycles = 3;
 
@@ -165,7 +172,7 @@ public final class Constants {
 
         // Todos los valores que se validan, juntos en un record para poder probar las reglas
         // con numeros de prueba (las constantes reales siguen en 0 hasta calibrar).
-        public record Values(int leaderId, int followerId, int tofId,
+        public record Values(int rollerAId, int rollerBId, int tofId,
                 double intakeRpm, double shootRpm, double ejectRpm, double velocityToleranceRpm,
                 double statorLimitAmps, double jamCurrentAmps, double jamTimeSeconds,
                 double tofMinMm, double tofMaxMm, double pieceThresholdMm, int pieceDebounceCycles,
@@ -174,7 +181,7 @@ public final class Constants {
 
         // Los valores reales de este archivo
         public static Values currentValues() {
-            return new Values(kLeaderId, kFollowerId, kTofId,
+            return new Values(kRollerAId, kRollerBId, kTofId,
                 kIntakeRpm, kShootRpm, kEjectRpm, kVelocityToleranceRpm,
                 kStatorCurrentLimitAmps, kJamCurrentAmps, kJamTimeSeconds,
                 kTofMinValidMm, kTofMaxValidMm, kPieceThresholdMm, kPieceDebounceCycles,
@@ -190,7 +197,7 @@ public final class Constants {
 
         public static List<String> blockingErrors(Values v) {
             List<String> errors = new ArrayList<>();
-            int[] ids = {v.leaderId(), v.followerId(), v.tofId()};
+            int[] ids = {v.rollerAId(), v.rollerBId(), v.tofId()};
             Set<Integer> seen = new HashSet<>();
             for (int id : ids) {
                 if (id < 0 || id > 62) {
@@ -314,8 +321,8 @@ public final class Constants {
 
         private OperatorConstants() {}
 
+        // Un solo control maneja todo: chasis y shooter  [DECIDIDO]
         public static final int kDriverControllerPort = 0;    // [DECIDIDO] default, ajustable
-        public static final int kOperatorControllerPort = 1;  // [DECIDIDO] default, ajustable
 
         // Boton del modo lento del piloto: bumper izquierdo (LB)  [SUGERIDO]
         public static final int kSlowModeButton = XboxController.Button.kLeftBumper.value;

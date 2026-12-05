@@ -40,8 +40,6 @@ public class RobotContainer {
 
     private final CommandXboxController driver =
             new CommandXboxController(OperatorConstants.kDriverControllerPort);
-    private final CommandXboxController operator =
-            new CommandXboxController(OperatorConstants.kOperatorControllerPort);
 
     private final SendableChooser<Command> autoChooser = new SendableChooser<>();
 
@@ -105,16 +103,17 @@ public class RobotContainer {
         drive.setDefaultCommand(drive.teleopDriveCommand(
                 driver::getLeftY, driver::getRightX, driver.button(OperatorConstants.kSlowModeButton)));
 
-        // Operador: gatillo derecho = recoger, gatillo izquierdo = disparar, B = escupir
-        // Ojo: en modo Test habilitado el operador tambien puede mover el shooter (util en
+        // Un solo driver. Shooter en el mismo control: gatillo derecho = recoger,
+        // gatillo izquierdo = disparar, B = escupir. No chocan con el manejo (sticks y LB).
+        // Ojo: en modo Test habilitado el driver tambien puede mover el shooter (util en
         // los pits, con supervision). En autonomo no: ahi solo mandan los comandos de Autos.
         shooter.setDefaultCommand(shooter.teleopCommand(
-                () -> operator.getRightTriggerAxis() > ShooterConstants.kTriggerThreshold,
-                () -> operator.getLeftTriggerAxis() > ShooterConstants.kTriggerThreshold,
-                () -> operator.getHID().getBButton()));
+                () -> driver.getRightTriggerAxis() > ShooterConstants.kTriggerThreshold,
+                () -> driver.getLeftTriggerAxis() > ShooterConstants.kTriggerThreshold,
+                () -> driver.getHID().getBButton()));
 
-        // TODO (reto): bindings del operador, por ejemplo:
-        // operator.a().whileTrue(subsistema1.algunComando());
+        // TODO (reto): mas bindings en el control del driver, por ejemplo:
+        // driver.a().whileTrue(subsistema1.algunComando());
     }
 
     // Autonomo elegido en el dashboard; si no hay, no hace nada

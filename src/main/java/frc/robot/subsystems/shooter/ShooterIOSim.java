@@ -18,7 +18,9 @@ public class ShooterIOSim implements ShooterIO {
     // Modelo ideal: la velocidad medida es la ultima pedida, salvo que la prueba la fije
     @Override
     public void updateInputs(ShooterIOInputs inputs) {
-        inputs.velocityRpm = (simVelocityRpm != null) ? simVelocityRpm : lastCommandedRpm;
+        double rpm = (simVelocityRpm != null) ? simVelocityRpm : lastCommandedRpm;
+        inputs.rollerAVelocityRpm = rpm;
+        inputs.rollerBVelocityRpm = rpm;
         inputs.statorCurrentAmps = simStatorCurrentAmps;
         inputs.tofDistanceMm = simTofDistanceMm;
         inputs.tofConnected = simTofConnected;
