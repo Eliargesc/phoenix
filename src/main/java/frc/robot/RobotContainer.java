@@ -24,12 +24,15 @@ import frc.robot.subsystems.shooter.ShooterIO;
 import frc.robot.subsystems.shooter.ShooterIOCTRE;
 import frc.robot.subsystems.shooter.ShooterIOSim;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
+import frc.robot.subsystems.shooter.TofSensor;
 import frc.robot.util.AllianceSelector;
 
 public class RobotContainer {
 
     private final DriveSubsystem drive;
     private final ShooterSubsystem shooter;
+    // Sensor TOF: solo existe en el robot real (null en simulacion)
+    private final TofSensor tof;
     // Listo para el reto: aun sin hardware
     @SuppressWarnings("unused")
     private final Subsistema1 subsistema1 = new Subsistema1();
@@ -72,13 +75,17 @@ public class RobotContainer {
             DriverStation.reportWarning(
                     "shooter deshabilitado hasta calibrar: " + String.join(", ", shooterPending)
                     + ". Mientras tanto el robot usa el shooter simulado. Calibra con Phoenix Tuner X "
-                    + "(gira los motores desde Control, lee la distancia del CANrange en Plot y valida "
+                    + "(gira los motores desde Control, lee la distancia del TOF en Elastic (TOF/Distancia (mm)) y valida "
                     + "ahi la inversion, con el robot sobre bloques y un mentor presente) y luego "
                     + "copia los valores en ShooterConstants", false);
         }
+        // El TOF se crea siempre en el robot real, aunque el shooter no este calibrado: solo
+        // lee, no mueve nada, y asi se puede ver su distancia en Elastic y cambiarle el ID
+        // desde http://172.22.11.2:5812
+        tof = RobotBase.isSimulation() ? null : new TofSensor(ShooterConstants.kTofId);
         boolean shooterReady = ShooterConstants.isReadyForHardware();
         ShooterIO shooterIo = ShooterConstants.useRealIo(RobotBase.isSimulation(), shooterReady)
-                ? new ShooterIOCTRE() : new ShooterIOSim();
+                ? new ShooterIOCTRE(tof) : new ShooterIOSim();
         shooter = new ShooterSubsystem(shooterIo);
         SmartDashboard.putBoolean("Shooter/ListoParaHardware", shooterReady);
 

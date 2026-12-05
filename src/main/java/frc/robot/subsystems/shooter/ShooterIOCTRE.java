@@ -1,4 +1,4 @@
-// Description: IO real del shooter: dos Kraken X60 (TalonFX) y un sensor de distancia CANrange.
+// Description: IO real del shooter: dos Kraken X60 (TalonFX) y el sensor TOF de Playing With Fusion.
 // Authors: LamBot 3478
 
 package frc.robot.subsystems.shooter;
@@ -11,15 +11,12 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.controls.VelocityVoltage;
-import com.ctre.phoenix6.hardware.CANrange;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
-import com.ctre.phoenix6.signals.MeasurementHealthValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.wpilibj.DriverStation;
 import frc.robot.Constants.ShooterConstants;
 
@@ -27,17 +24,15 @@ public class ShooterIOCTRE implements ShooterIO {
 
     // Phoenix trabaja en rotaciones por segundo (rps), nosotros en RPM
     private static final double kSecondsPerMinute = 60.0;
-    // Metros a milimetros
-    private static final double kMmPerMeter = 1000.0;
 
     // Los constructores con String estan obsoletos en Phoenix 26: se usa un objeto CANBus
     private static final CANBus kBus = new CANBus(ShooterConstants.kCanBus);
 
     private final TalonFX leader = new TalonFX(ShooterConstants.kLeaderId, kBus);
     private final TalonFX follower = new TalonFX(ShooterConstants.kFollowerId, kBus);
-    // TODO [POR CONFIRMAR CON EL EQUIPO]: asumimos que el sensor de distancia (CAN 7) es un CTRE
-    // CANrange. Si es de otro fabricante, solo hay que cambiar esta clase (ShooterIOCTRE).
-    private final CANrange tof = new CANrange(ShooterConstants.kTofId, kBus);
+    // Sensor TOF de Playing With Fusion. Se crea en RobotContainer (siempre, en el robot real)
+    // para poder verlo en Elastic aunque el shooter use todavia la IO simulada.
+    private final TofSensor tof;
 
     // Se crean una sola vez y se reutilizan: asi no se genera basura cada ciclo
     private final VelocityVoltage velocityRequest = new VelocityVoltage(0.0);
@@ -47,19 +42,14 @@ public class ShooterIOCTRE implements ShooterIO {
     private final StatusSignal<AngularVelocity> leaderVelocity = leader.getVelocity();
     private final StatusSignal<Current> leaderCurrent = leader.getStatorCurrent();
     private final StatusSignal<Current> followerCurrent = follower.getStatorCurrent();
-    private final StatusSignal<Distance> tofDistance = tof.getDistance();
-    // Salud de la medicion del CANrange (Good, Limited o Bad)
-    private final StatusSignal<MeasurementHealthValue> tofHealth = tof.getMeasurementHealth();
     // Arreglo creado una sola vez: refreshAll lo recibe cada ciclo sin crear objetos nuevos
     private final BaseStatusSignal[] allSignals =
-            {leaderVelocity, leaderCurrent, followerCurrent, tofDistance, tofHealth};
+            {leaderVelocity, leaderCurrent, followerCurrent};
 
-    // TODO: el CANrange usa la configuracion guardada en el sensor (se ajusta con Phoenix Tuner).
-    // Desde el codigo NO se le aplica ninguna configuracion (rango, FOV, etc.).
-    //
     // ADVERTENCIA: no llamar optimizeBusUtilization() en el lider sin mantener sus senales de
     // salida; si no, el seguidor deja de seguir al lider.
-    public ShooterIOCTRE() {
+    public ShooterIOCTRE(TofSensor tof) {
+        this.tof = tof;
         if (ShooterConstants.kStatorCurrentLimitAmps <= 0.0) {
             DriverStation.reportError(
                     "Shooter: limite de corriente sin calibrar: el shooter no se movera", false);
@@ -114,13 +104,10 @@ public class ShooterIOCTRE implements ShooterIO {
         inputs.statorCurrentAmps = Math.max(
                 Math.abs(leaderCurrent.getValueAsDouble()),
                 Math.abs(followerCurrent.getValueAsDouble()));
-        inputs.tofDistanceMm = tofDistance.getValueAsDouble() * kMmPerMeter;
-        // Conectado = el dispositivo responde, la ultima lectura llego bien Y el sensor no
-        // marca la medicion como mala (Bad). Con Bad el numero de distancia no es confiable
-        // aunque el CAN funcione, y la logica debe tratarlo como sensor invalido.
-        inputs.tofConnected = tof.isConnected()
-                && tofDistance.getStatus().isOK()
-                && tofHealth.getValue() != MeasurementHealthValue.Bad;
+        inputs.tofDistanceMm = tof.getDistanceMm();
+        // "Conectado" = el sensor reporta la medicion como valida. Si no ve nada o mide mal,
+        // la logica lo trata como sensor invalido (comportamiento seguro).
+        inputs.tofConnected = tof.isValid();
     }
 
     @Override

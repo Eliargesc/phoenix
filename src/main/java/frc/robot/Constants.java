@@ -97,7 +97,7 @@ public final class Constants {
 
     // Calibracion del shooter: mientras falte calibrar algo, el robot usa el shooter SIMULADO
     // (los motores reales no se mueven). Para calibrar, usa Phoenix Tuner X: gira los motores
-    // desde la pestana Control, lee la distancia del CANrange en Plot y valida ahi la inversion,
+    // desde la pestana Control, valida ahi la inversion, lee la distancia del TOF en Elastic,
     // con el robot sobre bloques y un mentor presente. Luego copia los valores aqui.
     public static final class ShooterConstants {
 
