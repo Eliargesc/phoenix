@@ -37,7 +37,7 @@ public final class Constants {
         public static final int kRightFollowerId = 4;                                     // [PROVISIONAL]
 
         // Cambiar a true despues de verificar los IDs en Phoenix Tuner  [PROVISIONAL]
-        public static final boolean kCanIdsConfirmed = false;
+        public static final boolean kCanIdsConfirmed = true;
 
         // La inversion se aplica SOLO por lado, en DriveIOCTRE con setInverted. Los dos
         // motores de un lado reciben la misma inversion (en una ToughBox Mini los dos CIM
@@ -126,26 +126,26 @@ public final class Constants {
         public static final boolean kBrakeMode = false;
 
         // Velocidades objetivo en RPM. Se dejan en 0.0 a proposito: no inventamos numeros.
-        public static final double kIntakeRpm = 0.0;  // TODO [POR CALIBRAR] positivo, sube la pieza
-        public static final double kShootRpm = 0.0;   // TODO [POR CALIBRAR] positivo, mayor que kIntakeRpm
-        public static final double kEjectRpm = 0.0;   // TODO [POR CALIBRAR] debe ser NEGATIVO
+        public static final double kIntakeRpm = 1000;  // TODO [POR CALIBRAR] positivo, sube la pieza
+        public static final double kShootRpm = 3000;   // TODO [POR CALIBRAR] positivo, mayor que kIntakeRpm
+        public static final double kEjectRpm = -1000;   // TODO [POR CALIBRAR] debe ser NEGATIVO
         // Que tan cerca de la meta cuenta como "ya llego" (en RPM)
-        public static final double kVelocityToleranceRpm = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kVelocityToleranceRpm = 100;  // TODO [POR CALIBRAR]
 
         // Corriente: limite del motor y umbral de atasco
-        public static final double kStatorCurrentLimitAmps = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kStatorCurrentLimitAmps = 60;  // TODO [POR CALIBRAR]
         // Debe ser MENOR que el limite de corriente: el TalonFX recorta la corriente justo
         // en el limite y nunca lo "excede", asi que un umbral igual o mayor jamas se cumple.
-        public static final double kJamCurrentAmps = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kJamCurrentAmps = 50;  // TODO [POR CALIBRAR]
         // Debe ser mayor que lo que tarda el arranque normal (el arranque tambien gasta mucha corriente)
-        public static final double kJamTimeSeconds = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kJamTimeSeconds = 0.5;  // TODO [POR CALIBRAR]
 
         // Sensor TOF: banda valida "pared a pared" (fuera de ella la lectura no sirve)
         // El minimo debe ser mayor que 0 para que la lectura 0 ("sin senal") cuente como invalida.
-        public static final double kTofMinValidMm = 0.0;  // TODO [POR CALIBRAR]
-        public static final double kTofMaxValidMm = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kTofMinValidMm = 20;  // TODO [POR CALIBRAR]
+        public static final double kTofMaxValidMm = 317;  // TODO [POR CALIBRAR]
         // Si la distancia es menor que esto, hay una pieza frente al sensor
-        public static final double kPieceThresholdMm = 0.0;  // TODO [POR CALIBRAR]
+        public static final double kPieceThresholdMm = 150;  // TODO [POR CALIBRAR]
         // Ciclos seguidos de 20 ms viendo pieza antes de creerle al sensor  [SUGERIDO]
         public static final int kPieceDebounceCycles = 3;
 
@@ -153,11 +153,11 @@ public final class Constants {
         // Ganancias del control de velocidad. OJO con las unidades: Phoenix trabaja en
         // rotaciones por segundo (rps), el resto del codigo en RPM. La conversion RPM -> rps
         // (dividir entre 60) se hace en ShooterIOCTRE, no aqui: estas ganancias ya van en rps.
-        public static final double kPVoltsPerRps = 0.0;         // TODO [POR CALIBRAR]
+        public static final double kPVoltsPerRps = 0.1;         // TODO [POR CALIBRAR]
         public static final double kIVoltsPerRotation = 0.0;    // TODO [POR CALIBRAR] 0 es normal
         public static final double kDVoltsPerRpsPerSec = 0.0;   // TODO [POR CALIBRAR] 0 es normal
-        public static final double kSVolts = 0.0;               // TODO [POR CALIBRAR]
-        public static final double kVVoltsPerRps = 0.0;         // TODO [POR CALIBRAR]
+        public static final double kSVolts = 0.15;               // TODO [POR CALIBRAR]
+        public static final double kVVoltsPerRps = 0.12;         // TODO [POR CALIBRAR]
 
         // Cuanto hay que apretar el gatillo para que cuente como presionado.
         // Es el valor por defecto de WPILib para rightTrigger()  [SUGERIDO]
