@@ -130,19 +130,19 @@ public final class Constants {
         public static final boolean kBrakeMode = false;
 
         // Velocidades objetivo en RPM. Se dejan en 0.0 a proposito: no inventamos numeros.
-        public static final double kIntakeRpm = 1000;  // TODO [POR CALIBRAR] positivo, sube la pieza
-        public static final double kShootRpm = 3000;   // TODO [POR CALIBRAR] positivo, mayor que kIntakeRpm
+        public static final double kIntakeRpm = 400;  // TODO [POR CALIBRAR] positivo, sube la pieza
+        public static final double kShootRpm = 5000;   // TODO [POR CALIBRAR] positivo, mayor que kIntakeRpm
         public static final double kEjectRpm = -1000;   // TODO [POR CALIBRAR] debe ser NEGATIVO
         // Que tan cerca de la meta cuenta como "ya llego" (en RPM)
         public static final double kVelocityToleranceRpm = 100;  // TODO [POR CALIBRAR]
 
         // Corriente: limite del motor y umbral de atasco
-        public static final double kStatorCurrentLimitAmps = 60;  // TODO [POR CALIBRAR]
+        public static final double kStatorCurrentLimitAmps = 120;  // TODO [POR CALIBRAR]
         // Debe ser MENOR que el limite de corriente: el TalonFX recorta la corriente justo
         // en el limite y nunca lo "excede", asi que un umbral igual o mayor jamas se cumple.
-        public static final double kJamCurrentAmps = 50;  // TODO [POR CALIBRAR]
+        public static final double kJamCurrentAmps = 115;  // TODO [POR CALIBRAR]
         // Debe ser mayor que lo que tarda el arranque normal (el arranque tambien gasta mucha corriente)
-        public static final double kJamTimeSeconds = 0.5;  // TODO [POR CALIBRAR]
+        public static final double kJamTimeSeconds = 3;  // TODO [POR CALIBRAR]
 
         // Sensor TOF: banda valida "pared a pared" (fuera de ella la lectura no sirve)
         // El minimo debe ser mayor que 0 para que la lectura 0 ("sin senal") cuente como invalida.
