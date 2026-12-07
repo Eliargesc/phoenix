@@ -24,7 +24,7 @@ public class ShooterLogicTest {
 
     // Valores de PRUEBA, no calibrados: solo sirven para probar la logica
     private static final ShooterLogic.Config kTestConfig =
-        new ShooterLogic.Config(1500, 3500, -1500, 30.0, 0.5, 30.0, 450.0, 200.0, 3);
+        new ShooterLogic.Config(1500, 3500, 2500, -1500, 30.0, 0.5, 30.0, 450.0, 200.0, 3);
 
     private ShooterLogic logic;
     private boolean enabled;
@@ -386,7 +386,7 @@ public class ShooterLogicTest {
             double piece, int debounce, double kP, double kI, double kD, double kS, double kV,
             boolean inversionOk) {
         return new ShooterConstants.Values(leader, follower, tof, intake, shoot, eject, tolerance,
-            stator, jamA, jamS, tofMin, tofMax, piece, debounce, kP, kI, kD, kS, kV, inversionOk);
+            stator, jamA, jamS, tofMin, tofMax, piece, debounce, kP, kI, kD, kS, kV, inversionOk, 2500);
     }
 
     private static void assertBlocks(ShooterConstants.Values v, String fragment) {
@@ -562,5 +562,59 @@ public class ShooterLogicTest {
         // kI y kD en 0 no se listan
         assertFalse(pending.contains("kIVoltsPerRotation"));
         assertFalse(pending.contains("kDVoltsPerRpsPerSec"));
+    }
+
+    // ---------- Modo pase (RB) ----------
+
+    // Un ciclo con el boton de pase
+    private State stepPass(boolean intake, boolean shoot, boolean eject, boolean pass, double amps) {
+        return logic.update(enabled, intake, shoot, eject, pass, tofConnected, kWall, amps, kDt);
+    }
+
+    @Test
+    public void passRunsAtPassRpmAndReleaseStops() {
+        assertEquals(State.PASAR, stepPass(false, false, false, true, 5));
+        assertEquals(2500.0, logic.getTargetRpm());
+        assertEquals(State.ESPERA, stepPass(false, false, false, false, 5));
+        assertEquals(0.0, logic.getTargetRpm());
+    }
+
+    @Test
+    public void passPriorityIsBelowShootAndEjectButAboveIntake() {
+        assertEquals(State.ESCUPIR, stepPass(false, false, true, true, 5));
+        assertEquals(State.DISPARAR, stepPass(false, true, false, true, 5));
+        assertEquals(State.PASAR, stepPass(true, false, false, true, 5));
+    }
+
+    @Test
+    public void jamStopsPassButEjectStillWorks() {
+        for (int i = 0; i < 30; i++) {
+            stepPass(false, false, false, true, 100);
+        }
+        assertEquals(State.ESPERA, logic.getState());
+        assertTrue(logic.isJamLatched());
+        assertEquals(State.ESCUPIR, stepPass(false, false, true, true, 5));
+    }
+
+    @Test
+    public void passHeldWhileDisabledIsIgnoredUntilReleased() {
+        enabled = false;
+        stepPass(false, false, false, true, 5);
+        enabled = true;
+        assertEquals(State.ESPERA, stepPass(false, false, false, true, 5));
+        assertTrue(logic.isStaleOrderIgnored());
+        stepPass(false, false, false, false, 5);
+        assertEquals(State.PASAR, stepPass(false, false, false, true, 5));
+    }
+
+    @Test
+    public void negativePassRpmBlocks() {
+        ShooterConstants.Values v = good();
+        ShooterConstants.Values bad = new ShooterConstants.Values(v.rollerAId(), v.rollerBId(),
+            v.tofId(), v.intakeRpm(), v.shootRpm(), v.ejectRpm(), v.velocityToleranceRpm(),
+            v.statorLimitAmps(), v.jamCurrentAmps(), v.jamTimeSeconds(), v.tofMinMm(), v.tofMaxMm(),
+            v.pieceThresholdMm(), v.pieceDebounceCycles(), v.kP(), v.kI(), v.kD(), v.kS(), v.kV(),
+            v.inversionValidated(), -1);
+        assertBlocks(bad, "kPassRpm");
     }
 }

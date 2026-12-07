@@ -29,7 +29,7 @@ public class ShooterSubsystemTest {
 
     // Valores de PRUEBA, no calibrados: solo sirven para probar el subsistema
     private static final ShooterLogic.Config kTestConfig =
-        new ShooterLogic.Config(1500, 3500, -1500, 30.0, 0.5, 30.0, 450.0, 200.0, 3);
+        new ShooterLogic.Config(1500, 3500, 2500, -1500, 30.0, 0.5, 30.0, 450.0, 200.0, 3);
 
     private ShooterIOSim io;
     private ShooterSubsystem shooter;
@@ -77,7 +77,7 @@ public class ShooterSubsystemTest {
     }
 
     private Command teleop(AtomicBoolean intake, AtomicBoolean shoot, AtomicBoolean eject) {
-        return shooter.teleopCommand(intake::get, shoot::get, eject::get);
+        return shooter.teleopCommand(intake::get, shoot::get, eject::get, () -> false);
     }
 
     @Test

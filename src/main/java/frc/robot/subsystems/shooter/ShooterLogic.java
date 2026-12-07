@@ -9,17 +9,18 @@ import frc.robot.Constants.ShooterConstants;
 
 public class ShooterLogic {
 
-    public enum State { ESPERA, RECOGER, DISPARAR, ESCUPIR }
+    public enum State { ESPERA, RECOGER, PASAR, DISPARAR, ESCUPIR }
 
     // Todos los valores que la logica necesita, juntos para poder cambiarlos en pruebas
-    public record Config(double intakeRpm, double shootRpm, double ejectRpm,
+    public record Config(double intakeRpm, double shootRpm, double passRpm, double ejectRpm,
             double jamCurrentAmps, double jamTimeSeconds,
             double tofMinValidMm, double tofMaxValidMm, double pieceThresholdMm,
             int pieceDebounceCycles) {}
 
     public static Config fromConstants() {
         return new Config(
-            ShooterConstants.kIntakeRpm, ShooterConstants.kShootRpm, ShooterConstants.kEjectRpm,
+            ShooterConstants.kIntakeRpm, ShooterConstants.kShootRpm, ShooterConstants.kPassRpm,
+            ShooterConstants.kEjectRpm,
             ShooterConstants.kJamCurrentAmps, ShooterConstants.kJamTimeSeconds,
             ShooterConstants.kTofMinValidMm, ShooterConstants.kTofMaxValidMm,
             ShooterConstants.kPieceThresholdMm, ShooterConstants.kPieceDebounceCycles);
@@ -34,6 +35,7 @@ public class ShooterLogic {
     private boolean staleIntake = false;
     private boolean staleShoot = false;
     private boolean staleEject = false;
+    private boolean stalePass = false;
     private boolean staleOrderIgnored = false;
 
     private double jamSeconds = 0.0;
@@ -49,8 +51,16 @@ public class ShooterLogic {
         this.config = config;
     }
 
+    // Sin pase (compatibilidad con las pruebas que no lo usan)
     public State update(boolean enabled, boolean wantIntake, boolean wantShoot, boolean wantEject,
             boolean tofConnected, double tofDistanceMm, double statorCurrentAmps, double dtSeconds) {
+        return update(enabled, wantIntake, wantShoot, wantEject, false,
+                tofConnected, tofDistanceMm, statorCurrentAmps, dtSeconds);
+    }
+
+    public State update(boolean enabled, boolean wantIntake, boolean wantShoot, boolean wantEject,
+            boolean wantPass, boolean tofConnected, double tofDistanceMm, double statorCurrentAmps,
+            double dtSeconds) {
 
         // 1. Sensor: si esta desconectado o fuera de la banda "pared a pared" no sirve.
         //    Solo avisamos y seguimos. Una sola lectura de pieza no basta (debounce).
@@ -69,6 +79,7 @@ public class ShooterLogic {
             staleIntake = wantIntake;
             staleShoot = wantShoot;
             staleEject = wantEject;
+            stalePass = wantPass;
             staleOrderIgnored = false;
             jamSeconds = 0.0;
             full = false;
@@ -81,27 +92,32 @@ public class ShooterLogic {
         if (!wantIntake) staleIntake = false;
         if (!wantShoot) staleShoot = false;
         if (!wantEject) staleEject = false;
+        if (!wantPass) stalePass = false;
         boolean intake = wantIntake && !staleIntake;
         boolean shoot = wantShoot && !staleShoot;
         boolean eject = wantEject && !staleEject;
+        boolean pass = wantPass && !stalePass;
         staleOrderIgnored = (wantIntake && staleIntake) || (wantShoot && staleShoot)
-            || (wantEject && staleEject);
+            || (wantEject && staleEject) || (wantPass && stalePass);
 
         // 4. Soltar todo = reset manual del atasco
-        if (!intake && !shoot && !eject) {
+        if (!intake && !shoot && !eject && !pass) {
             jamLatched = false;
         }
         if (!intake) {
             full = false;
         }
 
-        // 5. Prioridad: ESCUPIR > DISPARAR > RECOGER > ESPERA
+        // 5. Prioridad: ESCUPIR > DISPARAR > PASAR > RECOGER > ESPERA
+        //    Pasar es un disparo mas suave (al lado de la cancha), por eso va debajo de disparar.
         State want;
         String why;
         if (eject) {
             want = State.ESCUPIR;
         } else if (shoot) {
             want = State.DISPARAR;
+        } else if (pass) {
+            want = State.PASAR;
         } else if (intake) {
             want = State.RECOGER;
         } else {
@@ -123,14 +139,14 @@ public class ShooterLogic {
             }
         }
 
-        // 7. Atasco: bloquea RECOGER y DISPARAR, nunca ESCUPIR
-        if (want == State.RECOGER || want == State.DISPARAR) {
+        // 7. Atasco: bloquea RECOGER, PASAR y DISPARAR, nunca ESCUPIR
+        if (pushesUp(want)) {
             if (jamLatched) {
                 want = State.ESPERA;
                 why = "Atasco: suelta todo para reiniciar, o escupe";
             }
         }
-        if (want == State.RECOGER || want == State.DISPARAR) {
+        if (pushesUp(want)) {
             if (statorCurrentAmps > config.jamCurrentAmps()) {
                 jamSeconds += dtSeconds;
                 if (jamSeconds >= config.jamTimeSeconds()) {
@@ -152,6 +168,11 @@ public class ShooterLogic {
         return state;
     }
 
+    // Estados que empujan la pieza hacia arriba (los que pueden atascarse)
+    private static boolean pushesUp(State s) {
+        return s == State.RECOGER || s == State.PASAR || s == State.DISPARAR;
+    }
+
     public State getState() {
         return state;
     }
@@ -160,6 +181,7 @@ public class ShooterLogic {
     public double getTargetRpm() {
         switch (state) {
             case RECOGER: return config.intakeRpm();
+            case PASAR: return config.passRpm();
             case DISPARAR: return config.shootRpm();
             case ESCUPIR: return config.ejectRpm();
             default: return 0.0;

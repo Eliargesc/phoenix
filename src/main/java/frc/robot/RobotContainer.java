@@ -104,13 +104,15 @@ public class RobotContainer {
                 driver::getLeftY, driver::getRightX, driver.button(OperatorConstants.kSlowModeButton)));
 
         // Un solo driver. Shooter en el mismo control: gatillo derecho = recoger,
-        // gatillo izquierdo = disparar, B = escupir. No chocan con el manejo (sticks y LB).
+        // gatillo izquierdo = disparar, RB = pase, B = escupir. No chocan con el manejo
+        // (sticks y LB).
         // Ojo: en modo Test habilitado el driver tambien puede mover el shooter (util en
         // los pits, con supervision). En autonomo no: ahi solo mandan los comandos de Autos.
         shooter.setDefaultCommand(shooter.teleopCommand(
                 () -> driver.getRightTriggerAxis() > ShooterConstants.kTriggerThreshold,
                 () -> driver.getLeftTriggerAxis() > ShooterConstants.kTriggerThreshold,
-                () -> driver.getHID().getBButton()));
+                () -> driver.getHID().getBButton(),
+                () -> driver.getHID().getRightBumperButton()));
 
         // TODO (reto): mas bindings en el control del driver, por ejemplo:
         // driver.a().whileTrue(subsistema1.algunComando());

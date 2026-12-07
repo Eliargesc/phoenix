@@ -132,6 +132,8 @@ public final class Constants {
         // Velocidades objetivo en RPM. Se dejan en 0.0 a proposito: no inventamos numeros.
         public static final double kIntakeRpm = 400;  // TODO [POR CALIBRAR] positivo, sube la pieza
         public static final double kShootRpm = 5000;   // TODO [POR CALIBRAR] positivo, mayor que kIntakeRpm
+        // Pase al lado de la cancha (boton RB). Estimado del equipo  [POR VALIDAR EN EL ROBOT]
+        public static final double kPassRpm = 2500;
         public static final double kEjectRpm = -1000;   // TODO [POR CALIBRAR] debe ser NEGATIVO
         // Que tan cerca de la meta cuenta como "ya llego" (en RPM)
         public static final double kVelocityToleranceRpm = 100;  // TODO [POR CALIBRAR]
@@ -177,7 +179,7 @@ public final class Constants {
                 double statorLimitAmps, double jamCurrentAmps, double jamTimeSeconds,
                 double tofMinMm, double tofMaxMm, double pieceThresholdMm, int pieceDebounceCycles,
                 double kP, double kI, double kD, double kS, double kV,
-                boolean inversionValidated) {}
+                boolean inversionValidated, double passRpm) {}
 
         // Los valores reales de este archivo
         public static Values currentValues() {
@@ -186,7 +188,7 @@ public final class Constants {
                 kStatorCurrentLimitAmps, kJamCurrentAmps, kJamTimeSeconds,
                 kTofMinValidMm, kTofMaxValidMm, kPieceThresholdMm, kPieceDebounceCycles,
                 kPVoltsPerRps, kIVoltsPerRotation, kDVoltsPerRpsPerSec, kSVolts, kVVoltsPerRps,
-                kInversionValidated);
+                kInversionValidated, kPassRpm);
         }
 
         // Errores que bloquean el shooter: configuracion contradictoria o imposible.
@@ -212,6 +214,9 @@ public final class Constants {
             }
             if (v.shootRpm() < 0.0) {
                 errors.add("kShootRpm no puede ser negativo (disparar sube la pieza)");
+            }
+            if (v.passRpm() < 0.0) {
+                errors.add("kPassRpm no puede ser negativo (pasar sube la pieza)");
             }
             if (v.ejectRpm() > 0.0) {
                 errors.add("kEjectRpm debe ser negativo (escupir baja la pieza)");
@@ -275,6 +280,7 @@ public final class Constants {
             List<String> pending = new ArrayList<>();
             addIfZero(pending, "kIntakeRpm", v.intakeRpm());
             addIfZero(pending, "kShootRpm", v.shootRpm());
+            addIfZero(pending, "kPassRpm", v.passRpm());
             addIfZero(pending, "kEjectRpm", v.ejectRpm());
             addIfZero(pending, "kVelocityToleranceRpm", v.velocityToleranceRpm());
             addIfZero(pending, "kStatorCurrentLimitAmps", v.statorLimitAmps());

@@ -26,6 +26,7 @@ public class ShooterSubsystem extends SubsystemBase {
     private boolean wantIntake = false;
     private boolean wantShoot = false;
     private boolean wantEject = false;
+    private boolean wantPass = false;
     // True mientras el comando de teleop esta corriendo en autonomo: el operador no manda.
     private boolean operatorBlocked = false;
 
@@ -44,7 +45,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public void periodic() {
         io.updateInputs(inputs);
         logic.update(DriverStation.isEnabled() && !operatorBlocked, wantIntake, wantShoot, wantEject,
-                inputs.tofConnected, inputs.tofDistanceMm, inputs.statorCurrentAmps, kPeriodSeconds);
+                wantPass, inputs.tofConnected, inputs.tofDistanceMm, inputs.statorCurrentAmps, kPeriodSeconds);
 
         // Objetivo 0 (ESPERA o deshabilitado): se manda stop() EN CADA CICLO. Phoenix sigue
         // retransmitiendo la ultima orden; si no mandamos stop() tambien estando deshabilitado,
@@ -79,7 +80,7 @@ public class ShooterSubsystem extends SubsystemBase {
         SmartDashboard.putBoolean("Shooter/En velocidad", atSpeed);
     }
 
-    // Teleop: copia los tres botones a las peticiones cada ciclo.
+    // Teleop: copia los cuatro botones a las peticiones cada ciclo.
     // IMPORTANTE: .ignoringDisable(true) hace que siga corriendo con el robot deshabilitado.
     // Asi la logica ve que botones estaban presionados al habilitar y los trata como "orden
     // vieja" (hay que soltarlos y volver a presionar). La logica ya garantiza salida 0 estando
@@ -90,12 +91,14 @@ public class ShooterSubsystem extends SubsystemBase {
     // siguen copiando, asi los que sigan apretados al pasar a teleop cuentan como "orden vieja".
     // Los comandos de autonomo (intakeCommand, etc.) interrumpen a este comando; su finallyDo
     // pone operatorBlocked en false y la logica vuelve a verse habilitada.
-    public Command teleopCommand(BooleanSupplier intake, BooleanSupplier shoot, BooleanSupplier eject) {
+    public Command teleopCommand(BooleanSupplier intake, BooleanSupplier shoot, BooleanSupplier eject,
+            BooleanSupplier pass) {
         return run(() -> {
             operatorBlocked = DriverStation.isAutonomous();
             wantIntake = intake.getAsBoolean();
             wantShoot = shoot.getAsBoolean();
             wantEject = eject.getAsBoolean();
+            wantPass = pass.getAsBoolean();
         }).finallyDo(() -> {
             clearRequests();
             operatorBlocked = false;
@@ -104,28 +107,34 @@ public class ShooterSubsystem extends SubsystemBase {
 
     // Para autonomo: una sola peticion. No define tiempos ni rutinas (eso lo decide el equipo).
     public Command intakeCommand() {
-        return run(() -> setOnly(true, false, false)).finallyDo(this::clearRequests)
+        return run(() -> setOnly(true, false, false, false)).finallyDo(this::clearRequests)
                 .withName("ShooterIntake");
     }
 
     public Command shootCommand() {
-        return run(() -> setOnly(false, true, false)).finallyDo(this::clearRequests)
+        return run(() -> setOnly(false, true, false, false)).finallyDo(this::clearRequests)
                 .withName("ShooterShoot");
     }
 
+    public Command passCommand() {
+        return run(() -> setOnly(false, false, false, true)).finallyDo(this::clearRequests)
+                .withName("ShooterPass");
+    }
+
     public Command ejectCommand() {
-        return run(() -> setOnly(false, false, true)).finallyDo(this::clearRequests)
+        return run(() -> setOnly(false, false, true, false)).finallyDo(this::clearRequests)
                 .withName("ShooterEject");
     }
 
-    private void setOnly(boolean intake, boolean shoot, boolean eject) {
+    private void setOnly(boolean intake, boolean shoot, boolean eject, boolean pass) {
         wantIntake = intake;
         wantShoot = shoot;
         wantEject = eject;
+        wantPass = pass;
     }
 
     private void clearRequests() {
-        setOnly(false, false, false);
+        setOnly(false, false, false, false);
     }
 
     public State getState() {
